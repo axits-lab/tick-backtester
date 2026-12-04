@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/*
+!data/.gitkeep
+*.parquet
+holdout_pre_trades.csv
