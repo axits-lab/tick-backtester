@@ -1,0 +1,1238 @@
+{
+  "schema_version": 1,
+  "definitions": {
+    "units": "Prices in quote currency. 'inc' = minimum price increment inferred from the data. Returns are natural-log returns of the mid price, also shown in basis points (bps).",
+    "segment": "A new segment starts after a gap of more than 120 s without a tick. Differences and returns never cross a segment boundary.",
+    "spread_by_hour": "Tick-weighted 5th/50th/95th percentile of ask-bid, grouped by UTC hour of the tick.",
+    "spread_by_session": "Same, grouped by session (UTC hours, end-exclusive): asia 23-07, london 07-12, london_ny_overlap 12-16, new_york 16-21, late_ny 21-23.",
+    "rollover": "Offset = minutes from 17:00 America/New_York (DST-aware). Profile = median spread per offset minute divided by the median spread at offsets -120..-61. start = first offset >= -60 where the ratio reaches 1.5; normalised = first offset after the peak where the median spread stays within max(1.2 x baseline, baseline + 1 inc) for 5 consecutive minutes with ticks (null = not within +120 min). closed_minutes = offsets with ticks on fewer than 10% of days.",
+    "spread_spikes": "Baseline = median spread of the tick's own calendar hour (so the baseline follows the price level across the period, while spikes lasting seconds barely move it). A spike episode is a run of consecutive ticks (same segment) with spread > ratio x baseline, outside rollover offsets -15..90. Duration runs from the first spiking tick to the first tick back under the threshold. No news calendar: these are statistical events.",
+    "arrivals": "Inter-arrival = time between consecutive ticks in the same segment. Ticks per minute = count per calendar minute with at least one tick, median per UTC hour. Burstiness B = (sd - mean)/(sd + mean) of inter-arrivals (0 = Poisson, toward 1 = bursty).",
+    "hawkes": "Univariate Hawkes process, exponential kernel, fitted by maximum likelihood on 40 randomly chosen (seeded) full UTC hours with no internal gap. Intensity lambda(t) = mu + alpha * sum exp(-beta (t - t_i)). branching_ratio = alpha/beta (share of ticks triggered by earlier ticks). Statistical fit, not machine learning.",
+    "volatility_clustering": "1-minute returns from the last mid of consecutive minutes in the same segment. Autocorrelation of |r| at lags 1, 5, 30, 60 minutes.",
+    "tails": "Excess kurtosis (Fisher) and 0.1%/99.9% quantiles of 1-minute and 5-minute returns.",
+    "microstructure": "dmid = tick-to-tick change of the mid within a segment. bounce = lag-1 autocorrelation of dmid (all ticks, and non-zero changes only). Step distribution = share of tick-to-tick |bid change| in increments.",
+    "daily_breaks": "Gaps between 2 minutes and 24 hours: count per trading day, duration, and start time in New York local time.",
+    "weekend_gaps": "Gaps over 24 hours (weekends, plus holiday closures such as Christmas and New Year). gap = first mid after reopening minus last mid before closing, in units of the dataset's median spread and in bps. reopen_spread_ratio = median spread in the first 10 minutes after reopening / dataset median spread."
+  },
+  "datasets": {
+    "EURUSD_2026-06-08_2026-07-08": {
+      "instrument": "EURUSD",
+      "sources": [
+        "EURUSD_ticks.parquet"
+      ],
+      "period_utc": [
+        "2026-06-08T00:00:00+00:00",
+        "2026-07-08T23:59:56+00:00"
+      ],
+      "n_ticks": 1520036,
+      "dropped_crossed_quotes": 0,
+      "trading_days": 27,
+      "price_increment_inc": 1e-05,
+      "spread": {
+        "overall": {
+          "p5": 1e-05,
+          "p50": 3e-05,
+          "p95": 5e-05,
+          "p50_in_inc": 3.0
+        },
+        "by_utc_hour": {
+          "00": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 55331
+          },
+          "01": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 57608
+          },
+          "02": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 36074
+          },
+          "03": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 33478
+          },
+          "04": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 29869
+          },
+          "05": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 46631
+          },
+          "06": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 70084
+          },
+          "07": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 78132
+          },
+          "08": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 84598
+          },
+          "09": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 66751
+          },
+          "10": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 56844
+          },
+          "11": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 66892
+          },
+          "12": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 100709
+          },
+          "13": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 127911
+          },
+          "14": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 135578
+          },
+          "15": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 100939
+          },
+          "16": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 68995
+          },
+          "17": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 63983
+          },
+          "18": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 75041
+          },
+          "19": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 66911
+          },
+          "20": {
+            "p5": 1e-05,
+            "p50": 4e-05,
+            "p95": 0.00011,
+            "n_ticks": 34396
+          },
+          "21": {
+            "p5": 0.00013,
+            "p50": 0.00036,
+            "p95": 0.00092,
+            "n_ticks": 17414
+          },
+          "22": {
+            "p5": 2e-05,
+            "p50": 5e-05,
+            "p95": 0.00019,
+            "n_ticks": 23093
+          },
+          "23": {
+            "p5": 2e-05,
+            "p50": 4e-05,
+            "p95": 7e-05,
+            "n_ticks": 22774
+          }
+        },
+        "by_session": {
+          "asia": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 351849
+          },
+          "london": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 353217
+          },
+          "london_ny_overlap": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 5e-05,
+            "n_ticks": 465137
+          },
+          "new_york": {
+            "p5": 1e-05,
+            "p50": 3e-05,
+            "p95": 6e-05,
+            "n_ticks": 309326
+          },
+          "late_ny": {
+            "p5": 2e-05,
+            "p50": 0.00012,
+            "p95": 0.00089,
+            "n_ticks": 40507
+          }
+        }
+      },
+      "rollover": {
+        "baseline_spread": 3e-05,
+        "peak_ratio": 29.6667,
+        "peak_offset_min": 31,
+        "start_offset_min": -43,
+        "normalised_offset_min": 83,
+        "closed_offsets_min": [],
+        "ratio_profile_every_5min": {
+          "-60": 1.0,
+          "-55": 1.33333,
+          "-50": 1.33333,
+          "-45": 1.0,
+          "-40": 1.33333,
+          "-35": 1.33333,
+          "-30": 1.33333,
+          "-25": 1.33333,
+          "-20": 1.33333,
+          "-15": 1.33333,
+          "-10": 1.33333,
+          "-5": 1.66667,
+          "0": 9.0,
+          "5": 14.6667,
+          "10": 14.3333,
+          "15": 12.3333,
+          "20": 10.5,
+          "25": 10.3333,
+          "30": 27.6667,
+          "35": 28.6667,
+          "40": 9.0,
+          "45": 11.0,
+          "50": 9.0,
+          "55": 10.3333,
+          "60": 5.66667,
+          "65": 2.66667,
+          "70": 2.0,
+          "75": 1.66667,
+          "80": 1.66667,
+          "85": 1.33333,
+          "90": 1.66667,
+          "95": 1.66667,
+          "100": 1.33333,
+          "105": 1.33333,
+          "110": 1.66667,
+          "115": 1.33333,
+          "120": 1.66667
+        }
+      },
+      "spread_spikes": {
+        "gt_3x": {
+          "episodes": 357,
+          "episodes_per_trading_day": 13.2222,
+          "duration_s": {
+            "p50": 0.104,
+            "p90": 0.764,
+            "p99": 3.64284
+          },
+          "peak_ratio": {
+            "p50": 3.66667,
+            "p90": 5.33333
+          }
+        },
+        "gt_5x": {
+          "episodes": 50,
+          "episodes_per_trading_day": 1.85185,
+          "duration_s": {
+            "p50": 0.0565,
+            "p90": 0.3387,
+            "p99": 2.01709
+          },
+          "peak_ratio": {
+            "p50": 5.66667,
+            "p90": 7.7
+          }
+        }
+      },
+      "arrivals": {
+        "inter_arrival_s": {
+          "p50": 0.264,
+          "p90": 3.363,
+          "p99": 13.478,
+          "mean": 1.30213,
+          "sd": 3.13912
+        },
+        "same_millisecond_share": 0.0,
+        "burstiness_B": 0.41362,
+        "ticks_per_active_minute_by_utc_hour": {
+          "00": 34.0,
+          "01": 35.0,
+          "02": 24.0,
+          "03": 21.0,
+          "04": 20.0,
+          "05": 30.0,
+          "06": 45.0,
+          "07": 52.0,
+          "08": 52.0,
+          "09": 42.0,
+          "10": 36.0,
+          "11": 40.0,
+          "12": 55.0,
+          "13": 81.0,
+          "14": 90.0,
+          "15": 67.0,
+          "16": 43.0,
+          "17": 34.0,
+          "18": 34.0,
+          "19": 30.0,
+          "20": 17.0,
+          "21": 6.0,
+          "22": 11.0,
+          "23": 13.0
+        },
+        "hawkes": {
+          "windows_fitted": 40,
+          "branching_ratio": {
+            "p25": 0.413191,
+            "p50": 0.44562,
+            "p75": 0.472258
+          },
+          "beta_per_s": {
+            "p25": 2.66954,
+            "p50": 3.19199,
+            "p75": 3.54986
+          },
+          "mu_per_s": {
+            "p25": 0.278815,
+            "p50": 0.35569,
+            "p75": 0.503066
+          }
+        }
+      },
+      "volatility_clustering_abs_r1min_autocorr": {
+        "lag_1min": 0.283292,
+        "lag_5min": 0.187054,
+        "lag_30min": 0.15283,
+        "lag_60min": 0.12858
+      },
+      "tails": {
+        "r_1min": {
+          "n": 32789,
+          "sd_bps": 0.956313,
+          "excess_kurtosis": 161.942,
+          "q0.1%_bps": -5.03678,
+          "q99.9%_bps": 5.09755
+        },
+        "r_5min": {
+          "n": 6578,
+          "sd_bps": 2.14083,
+          "excess_kurtosis": 50.4385,
+          "q0.1%_bps": -10.9811,
+          "q99.9%_bps": 12.1941
+        }
+      },
+      "microstructure": {
+        "zero_mid_change_share": 0.0167692,
+        "bounce_lag1_autocorr_all_ticks": 0.137219,
+        "bounce_lag1_autocorr_nonzero_changes": 0.140274,
+        "bid_step_share_in_inc": {
+          "0": 0.278903,
+          "1": 0.444287,
+          "2": 0.205716,
+          "3": 0.0516445,
+          "4": 0.0122666,
+          "5": 0.00349674,
+          "6-10": 0.00302437,
+          "11-20": 0.000540794,
+          ">20": 0.000121054
+        },
+        "bid_step_nonzero_p50_p90_p99_inc": [
+          1.0,
+          2.0,
+          4.0
+        ]
+      },
+      "daily_breaks": {
+        "count": 44,
+        "per_trading_day": 1.62963,
+        "duration_min": {
+          "p50": 2.55359,
+          "p90": 3.90899
+        },
+        "start_ny_time_mode": "17:20"
+      },
+      "weekend_gaps": {
+        "count": 4,
+        "abs_gap_in_median_spreads": {
+          "p50": 19.75,
+          "p90": 27.9667,
+          "max": 29.6667
+        },
+        "abs_gap_bps": {
+          "p50": 5.18113,
+          "p90": 7.26719,
+          "max": 7.69095
+        },
+        "up_share": 0.75,
+        "reopen_spread_ratio": {
+          "p50": 21.4167,
+          "p90": 35.8167
+        },
+        "reopen_times_utc": [
+          "Sun 21:00",
+          "Sun 21:04"
+        ]
+      }
+    },
+    "XAUUSD_2026-04-09_2026-07-08": {
+      "instrument": "XAUUSD",
+      "sources": [
+        "XAUUSD_ticks.parquet"
+      ],
+      "period_utc": [
+        "2026-04-09T00:00:00+00:00",
+        "2026-07-08T23:59:59+00:00"
+      ],
+      "n_ticks": 23923107,
+      "dropped_crossed_quotes": 0,
+      "trading_days": 78,
+      "price_increment_inc": 0.001,
+      "spread": {
+        "overall": {
+          "p5": 0.45,
+          "p50": 0.62,
+          "p95": 0.85,
+          "p50_in_inc": 620.0
+        },
+        "by_utc_hour": {
+          "00": {
+            "p5": 0.637,
+            "p50": 0.7,
+            "p95": 0.827,
+            "n_ticks": 939639
+          },
+          "01": {
+            "p5": 0.55,
+            "p50": 0.71,
+            "p95": 0.847,
+            "n_ticks": 1325535
+          },
+          "02": {
+            "p5": 0.53,
+            "p50": 0.7,
+            "p95": 0.87,
+            "n_ticks": 1021739
+          },
+          "03": {
+            "p5": 0.53,
+            "p50": 0.69,
+            "p95": 0.877,
+            "n_ticks": 816062
+          },
+          "04": {
+            "p5": 0.53,
+            "p50": 0.69,
+            "p95": 0.87,
+            "n_ticks": 638456
+          },
+          "05": {
+            "p5": 0.54,
+            "p50": 0.7,
+            "p95": 0.85,
+            "n_ticks": 961136
+          },
+          "06": {
+            "p5": 0.507,
+            "p50": 0.61,
+            "p95": 0.827,
+            "n_ticks": 992967
+          },
+          "07": {
+            "p5": 0.42,
+            "p50": 0.57,
+            "p95": 0.79,
+            "n_ticks": 938771
+          },
+          "08": {
+            "p5": 0.41,
+            "p50": 0.57,
+            "p95": 0.79,
+            "n_ticks": 945970
+          },
+          "09": {
+            "p5": 0.41,
+            "p50": 0.56,
+            "p95": 0.77,
+            "n_ticks": 861372
+          },
+          "10": {
+            "p5": 0.4,
+            "p50": 0.56,
+            "p95": 0.77,
+            "n_ticks": 815965
+          },
+          "11": {
+            "p5": 0.41,
+            "p50": 0.56,
+            "p95": 0.77,
+            "n_ticks": 947171
+          },
+          "12": {
+            "p5": 0.42,
+            "p50": 0.58,
+            "p95": 0.79,
+            "n_ticks": 1256851
+          },
+          "13": {
+            "p5": 0.44,
+            "p50": 0.6,
+            "p95": 0.8,
+            "n_ticks": 1829900
+          },
+          "14": {
+            "p5": 0.43,
+            "p50": 0.59,
+            "p95": 0.8,
+            "n_ticks": 1938957
+          },
+          "15": {
+            "p5": 0.43,
+            "p50": 0.6,
+            "p95": 0.79,
+            "n_ticks": 1615760
+          },
+          "16": {
+            "p5": 0.45,
+            "p50": 0.6,
+            "p95": 0.824,
+            "n_ticks": 1262640
+          },
+          "17": {
+            "p5": 0.44,
+            "p50": 0.6,
+            "p95": 0.824,
+            "n_ticks": 1193650
+          },
+          "18": {
+            "p5": 0.44,
+            "p50": 0.6,
+            "p95": 0.85,
+            "n_ticks": 1071207
+          },
+          "19": {
+            "p5": 0.43,
+            "p50": 0.61,
+            "p95": 0.79,
+            "n_ticks": 1064538
+          },
+          "20": {
+            "p5": 0.49,
+            "p50": 0.66,
+            "p95": 1.09,
+            "n_ticks": 455703
+          },
+          "22": {
+            "p5": 0.657,
+            "p50": 0.76,
+            "p95": 2.017,
+            "n_ticks": 509993
+          },
+          "23": {
+            "p5": 0.67,
+            "p50": 0.71,
+            "p95": 1.344,
+            "n_ticks": 519125
+          }
+        },
+        "by_session": {
+          "asia": {
+            "p5": 0.54,
+            "p50": 0.7,
+            "p95": 0.88,
+            "n_ticks": 7214659
+          },
+          "london": {
+            "p5": 0.41,
+            "p50": 0.57,
+            "p95": 0.787,
+            "n_ticks": 4509249
+          },
+          "london_ny_overlap": {
+            "p5": 0.43,
+            "p50": 0.59,
+            "p95": 0.79,
+            "n_ticks": 6641468
+          },
+          "new_york": {
+            "p5": 0.44,
+            "p50": 0.61,
+            "p95": 0.85,
+            "n_ticks": 5047738
+          },
+          "late_ny": {
+            "p5": 0.657,
+            "p50": 0.76,
+            "p95": 2.017,
+            "n_ticks": 509993
+          }
+        }
+      },
+      "rollover": {
+        "baseline_spread": 0.61,
+        "peak_ratio": 2.37705,
+        "peak_offset_min": 60,
+        "start_offset_min": 60,
+        "normalised_offset_min": 88,
+        "closed_offsets_min": [
+          [
+            0,
+            59
+          ]
+        ],
+        "ratio_profile_every_5min": {
+          "-60": 1.01639,
+          "-55": 1.01639,
+          "-50": 1.03279,
+          "-45": 1.01639,
+          "-40": 1.04918,
+          "-35": 1.08197,
+          "-30": 1.08197,
+          "-25": 1.08197,
+          "-20": 1.13115,
+          "-15": 1.14754,
+          "-10": 1.2459,
+          "-5": 1.2459,
+          "0": null,
+          "5": null,
+          "10": null,
+          "15": null,
+          "20": null,
+          "25": null,
+          "30": null,
+          "35": null,
+          "40": null,
+          "45": null,
+          "50": null,
+          "55": null,
+          "60": 2.37705,
+          "65": 1.31148,
+          "70": 1.29508,
+          "75": 1.21311,
+          "80": 1.21311,
+          "85": 1.19672,
+          "90": 1.19672,
+          "95": 1.16393,
+          "100": 1.16393,
+          "105": 1.16393,
+          "110": 1.16393,
+          "115": 1.14754,
+          "120": 2.00656
+        }
+      },
+      "spread_spikes": {
+        "gt_3x": {
+          "episodes": 1204,
+          "episodes_per_trading_day": 15.4359,
+          "duration_s": {
+            "p50": 0.1365,
+            "p90": 2.006,
+            "p99": 7.91085
+          },
+          "peak_ratio": {
+            "p50": 3.5082,
+            "p90": 6.48279
+          }
+        },
+        "gt_5x": {
+          "episodes": 278,
+          "episodes_per_trading_day": 3.5641,
+          "duration_s": {
+            "p50": 0.101,
+            "p90": 1.0075,
+            "p99": 5.43981
+          },
+          "peak_ratio": {
+            "p50": 6.54298,
+            "p90": 11.3164
+          }
+        }
+      },
+      "arrivals": {
+        "inter_arrival_s": {
+          "p50": 0.101,
+          "p90": 0.503,
+          "p99": 1.907,
+          "mean": 0.223359,
+          "sd": 0.411798
+        },
+        "same_millisecond_share": 0.0,
+        "burstiness_B": 0.29668,
+        "ticks_per_active_minute_by_utc_hour": {
+          "00": 224.0,
+          "01": 326.0,
+          "02": 250.0,
+          "03": 194.0,
+          "04": 149.0,
+          "05": 231.0,
+          "06": 241.5,
+          "07": 226.0,
+          "08": 223.0,
+          "09": 205.0,
+          "10": 183.0,
+          "11": 216.0,
+          "12": 300.0,
+          "13": 466.0,
+          "14": 506.0,
+          "15": 407.5,
+          "16": 310.0,
+          "17": 288.0,
+          "18": 257.0,
+          "19": 257.0,
+          "20": 99.0,
+          "22": 100.0,
+          "23": 112.0
+        },
+        "hawkes": {
+          "windows_fitted": 40,
+          "branching_ratio": {
+            "p25": 0.548716,
+            "p50": 0.602822,
+            "p75": 0.658763
+          },
+          "beta_per_s": {
+            "p25": 0.749893,
+            "p50": 1.29926,
+            "p75": 2.12371
+          },
+          "mu_per_s": {
+            "p25": 1.05171,
+            "p50": 1.53364,
+            "p75": 1.83222
+          }
+        }
+      },
+      "volatility_clustering_abs_r1min_autocorr": {
+        "lag_1min": 0.242885,
+        "lag_5min": 0.191767,
+        "lag_30min": 0.14387,
+        "lag_60min": 0.114642
+      },
+      "tails": {
+        "r_1min": {
+          "n": 88992,
+          "sd_bps": 4.03053,
+          "excess_kurtosis": 23.0194,
+          "q0.1%_bps": -20.4421,
+          "q99.9%_bps": 22.0561
+        },
+        "r_5min": {
+          "n": 17747,
+          "sd_bps": 8.80365,
+          "excess_kurtosis": 16.0115,
+          "q0.1%_bps": -45.469,
+          "q99.9%_bps": 49.3094
+        }
+      },
+      "microstructure": {
+        "zero_mid_change_share": 0.00478827,
+        "bounce_lag1_autocorr_all_ticks": 0.0459029,
+        "bounce_lag1_autocorr_nonzero_changes": 0.0460831,
+        "bid_step_share_in_inc": {
+          "0": 0.143241,
+          "1": 3.67846e-06,
+          "2": 1.03666e-05,
+          "3": 0.00380027,
+          "4": 7.06432e-06,
+          "5": 1.34598e-05,
+          "6-10": 0.0703488,
+          "11-20": 0.160929,
+          ">20": 0.621646
+        },
+        "bid_step_nonzero_p50_p90_p99_inc": [
+          40.0,
+          160.0,
+          450.0
+        ]
+      },
+      "daily_breaks": {
+        "count": 54,
+        "per_trading_day": 0.692308,
+        "duration_min": {
+          "p50": 60.0302,
+          "p90": 60.0576
+        },
+        "start_ny_time_mode": "16:59"
+      },
+      "weekend_gaps": {
+        "count": 13,
+        "abs_gap_in_median_spreads": {
+          "p50": 25.8411,
+          "p90": 98.0037,
+          "max": 177.887
+        },
+        "abs_gap_bps": {
+          "p50": 35.3649,
+          "p90": 129.545,
+          "max": 235.021
+        },
+        "up_share": 0.307692,
+        "reopen_spread_ratio": {
+          "p50": 2.01613,
+          "p90": 3.52258
+        },
+        "reopen_times_utc": [
+          "Sun 22:00"
+        ]
+      }
+    },
+    "XAUUSD_2025-10-08_2026-04-08": {
+      "instrument": "XAUUSD",
+      "sources": [
+        "XAUUSD_ticks_pre.parquet"
+      ],
+      "period_utc": [
+        "2025-10-08T00:00:00+00:00",
+        "2026-04-08T23:59:59+00:00"
+      ],
+      "n_ticks": 50492509,
+      "dropped_crossed_quotes": 0,
+      "trading_days": 156,
+      "price_increment_inc": 0.001,
+      "spread": {
+        "overall": {
+          "p5": 0.52,
+          "p50": 0.727,
+          "p95": 1.536,
+          "p50_in_inc": 727.0
+        },
+        "by_utc_hour": {
+          "00": {
+            "p5": 0.56,
+            "p50": 0.81,
+            "p95": 1.81,
+            "n_ticks": 1762393
+          },
+          "01": {
+            "p5": 0.58,
+            "p50": 0.787,
+            "p95": 1.74,
+            "n_ticks": 2817886
+          },
+          "02": {
+            "p5": 0.567,
+            "p50": 0.76,
+            "p95": 1.82,
+            "n_ticks": 2163305
+          },
+          "03": {
+            "p5": 0.55,
+            "p50": 0.75,
+            "p95": 1.78,
+            "n_ticks": 1746439
+          },
+          "04": {
+            "p5": 0.55,
+            "p50": 0.73,
+            "p95": 1.527,
+            "n_ticks": 1289729
+          },
+          "05": {
+            "p5": 0.55,
+            "p50": 0.73,
+            "p95": 1.48,
+            "n_ticks": 1886873
+          },
+          "06": {
+            "p5": 0.54,
+            "p50": 0.737,
+            "p95": 1.577,
+            "n_ticks": 2160443
+          },
+          "07": {
+            "p5": 0.51,
+            "p50": 0.71,
+            "p95": 1.46,
+            "n_ticks": 1797367
+          },
+          "08": {
+            "p5": 0.5,
+            "p50": 0.7,
+            "p95": 1.37,
+            "n_ticks": 1953192
+          },
+          "09": {
+            "p5": 0.5,
+            "p50": 0.707,
+            "p95": 1.79,
+            "n_ticks": 1801316
+          },
+          "10": {
+            "p5": 0.5,
+            "p50": 0.707,
+            "p95": 1.487,
+            "n_ticks": 1613286
+          },
+          "11": {
+            "p5": 0.5,
+            "p50": 0.72,
+            "p95": 1.69,
+            "n_ticks": 1678816
+          },
+          "12": {
+            "p5": 0.5,
+            "p50": 0.71,
+            "p95": 1.327,
+            "n_ticks": 2072802
+          },
+          "13": {
+            "p5": 0.51,
+            "p50": 0.72,
+            "p95": 1.4,
+            "n_ticks": 3149726
+          },
+          "14": {
+            "p5": 0.527,
+            "p50": 0.727,
+            "p95": 1.257,
+            "n_ticks": 3717332
+          },
+          "15": {
+            "p5": 0.527,
+            "p50": 0.72,
+            "p95": 1.397,
+            "n_ticks": 3677232
+          },
+          "16": {
+            "p5": 0.52,
+            "p50": 0.7,
+            "p95": 1.347,
+            "n_ticks": 3134301
+          },
+          "17": {
+            "p5": 0.5,
+            "p50": 0.69,
+            "p95": 1.267,
+            "n_ticks": 2719546
+          },
+          "18": {
+            "p5": 0.51,
+            "p50": 0.686,
+            "p95": 1.18,
+            "n_ticks": 2499173
+          },
+          "19": {
+            "p5": 0.5,
+            "p50": 0.687,
+            "p95": 1.067,
+            "n_ticks": 2351680
+          },
+          "20": {
+            "p5": 0.49,
+            "p50": 0.69,
+            "p95": 1.2,
+            "n_ticks": 2037359
+          },
+          "21": {
+            "p5": 0.51,
+            "p50": 0.73,
+            "p95": 1.704,
+            "n_ticks": 661083
+          },
+          "22": {
+            "p5": 0.66,
+            "p50": 1.036,
+            "p95": 2.347,
+            "n_ticks": 477228
+          },
+          "23": {
+            "p5": 0.617,
+            "p50": 0.99,
+            "p95": 2.49,
+            "n_ticks": 1324002
+          }
+        },
+        "by_session": {
+          "asia": {
+            "p5": 0.56,
+            "p50": 0.76,
+            "p95": 1.807,
+            "n_ticks": 15151070
+          },
+          "london": {
+            "p5": 0.5,
+            "p50": 0.71,
+            "p95": 1.557,
+            "n_ticks": 8843977
+          },
+          "london_ny_overlap": {
+            "p5": 0.52,
+            "p50": 0.72,
+            "p95": 1.334,
+            "n_ticks": 12617092
+          },
+          "new_york": {
+            "p5": 0.507,
+            "p50": 0.69,
+            "p95": 1.22,
+            "n_ticks": 12742059
+          },
+          "late_ny": {
+            "p5": 0.52,
+            "p50": 0.84,
+            "p95": 1.98,
+            "n_ticks": 1138311
+          }
+        }
+      },
+      "rollover": {
+        "baseline_spread": 0.68,
+        "peak_ratio": 2.94706,
+        "peak_offset_min": 60,
+        "start_offset_min": 60,
+        "normalised_offset_min": null,
+        "closed_offsets_min": [
+          [
+            0,
+            59
+          ]
+        ],
+        "ratio_profile_every_5min": {
+          "-60": 1.025,
+          "-55": 1.05882,
+          "-50": 1.02941,
+          "-45": 1.06912,
+          "-40": 1.05882,
+          "-35": 1.05882,
+          "-30": 1.10294,
+          "-25": 1.07353,
+          "-20": 1.11324,
+          "-15": 1.14706,
+          "-10": 1.16176,
+          "-5": 1.21471,
+          "0": null,
+          "5": null,
+          "10": null,
+          "15": null,
+          "20": null,
+          "25": null,
+          "30": null,
+          "35": null,
+          "40": null,
+          "45": null,
+          "50": null,
+          "55": null,
+          "60": 2.94706,
+          "65": 2.57941,
+          "70": 1.77059,
+          "75": 1.60294,
+          "80": 1.52941,
+          "85": 1.45147,
+          "90": 1.44118,
+          "95": 1.41471,
+          "100": 1.33824,
+          "105": 1.29412,
+          "110": 1.33824,
+          "115": 1.29412,
+          "120": 1.46618
+        }
+      },
+      "spread_spikes": {
+        "gt_3x": {
+          "episodes": 3536,
+          "episodes_per_trading_day": 22.6667,
+          "duration_s": {
+            "p50": 0.052,
+            "p90": 0.6125,
+            "p99": 6.6709
+          },
+          "peak_ratio": {
+            "p50": 3.5649,
+            "p90": 5.87466
+          }
+        },
+        "gt_5x": {
+          "episodes": 787,
+          "episodes_per_trading_day": 5.04487,
+          "duration_s": {
+            "p50": 0.101,
+            "p90": 0.753,
+            "p99": 5.33612
+          },
+          "peak_ratio": {
+            "p50": 6.04074,
+            "p90": 8.95749
+          }
+        }
+      },
+      "arrivals": {
+        "inter_arrival_s": {
+          "p50": 0.101,
+          "p90": 0.452,
+          "p99": 1.908,
+          "mean": 0.208833,
+          "sd": 0.418053
+        },
+        "same_millisecond_share": 0.0,
+        "burstiness_B": 0.333746,
+        "ticks_per_active_minute_by_utc_hour": {
+          "00": 190.0,
+          "01": 337.0,
+          "02": 252.5,
+          "03": 202.0,
+          "04": 145.0,
+          "05": 218.0,
+          "06": 257.0,
+          "07": 204.5,
+          "08": 223.0,
+          "09": 206.0,
+          "10": 184.0,
+          "11": 184.0,
+          "12": 232.0,
+          "13": 387.0,
+          "14": 477.0,
+          "15": 465.0,
+          "16": 386.0,
+          "17": 329.0,
+          "18": 299.0,
+          "19": 278.0,
+          "20": 249.0,
+          "21": 100.0,
+          "22": 165.0,
+          "23": 137.0
+        },
+        "hawkes": {
+          "windows_fitted": 40,
+          "branching_ratio": {
+            "p25": 0.597843,
+            "p50": 0.683574,
+            "p75": 0.74604
+          },
+          "beta_per_s": {
+            "p25": 0.357552,
+            "p50": 1.38285,
+            "p75": 2.51042
+          },
+          "mu_per_s": {
+            "p25": 0.926477,
+            "p50": 1.1733,
+            "p75": 1.44023
+          }
+        }
+      },
+      "volatility_clustering_abs_r1min_autocorr": {
+        "lag_1min": 0.391537,
+        "lag_5min": 0.353679,
+        "lag_30min": 0.297501,
+        "lag_60min": 0.263773
+      },
+      "tails": {
+        "r_1min": {
+          "n": 175618,
+          "sd_bps": 5.75049,
+          "excess_kurtosis": 45.6938,
+          "q0.1%_bps": -39.6085,
+          "q99.9%_bps": 35.0297
+        },
+        "r_5min": {
+          "n": 35024,
+          "sd_bps": 12.4884,
+          "excess_kurtosis": 31.1718,
+          "q0.1%_bps": -93.0547,
+          "q99.9%_bps": 73.0684
+        }
+      },
+      "microstructure": {
+        "zero_mid_change_share": 0.00408161,
+        "bounce_lag1_autocorr_all_ticks": 0.0332224,
+        "bounce_lag1_autocorr_nonzero_changes": 0.0333587,
+        "bid_step_share_in_inc": {
+          "0": 0.110916,
+          "1": 0.0002782,
+          "2": 1.35664e-05,
+          "3": 0.00288951,
+          "4": 0.000841989,
+          "5": 1.92504e-05,
+          "6-10": 0.0665205,
+          "11-20": 0.15859,
+          ">20": 0.659931
+        },
+        "bid_step_nonzero_p50_p90_p99_inc": [
+          40.0,
+          200.0,
+          670.0
+        ]
+      },
+      "daily_breaks": {
+        "count": 119,
+        "per_trading_day": 0.762821,
+        "duration_min": {
+          "p50": 60.0313,
+          "p90": 60.196
+        },
+        "start_ny_time_mode": "16:59"
+      },
+      "weekend_gaps": {
+        "count": 28,
+        "abs_gap_in_median_spreads": {
+          "p50": 13.8769,
+          "p90": 50.1131,
+          "max": 133.741
+        },
+        "abs_gap_bps": {
+          "p50": 21.0898,
+          "p90": 83.017,
+          "max": 182.517
+        },
+        "up_share": 0.607143,
+        "reopen_spread_ratio": {
+          "p50": 2.91472,
+          "p90": 5.037
+        },
+        "reopen_times_utc": [
+          "Sun 22:00",
+          "Sun 23:00",
+          "Sun 23:06",
+          "Thu 23:00",
+          "Thu 23:04"
+        ]
+      }
+    }
+  },
+  "generated_by": "calibration/compute_targets.py"
+}

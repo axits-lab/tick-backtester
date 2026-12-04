@@ -3,6 +3,29 @@
 A tick-level backtesting and validation engine for short-horizon gold (XAUUSD) and FX
 strategies, written in Python with NumPy and pandas.
 
+## Direction
+
+The backtester below is the starting point. The project now centres on a **ground-truth
+tick market simulator**, with a **fork-the-future leak validator** as its first user.
+
+- **Simulator.** Seeded and deterministic. It will model Hawkes-style tick arrivals,
+  regime-switching volatility, order-flow-driven quote updates with discrete price steps,
+  a spread state machine (sessions, 5 PM New York rollover, news-like spikes), daily
+  breaks and weekend gaps. It can generate a market with zero edge, or with an edge of
+  known size planted in it.
+- **Fork test.** From one shared history, the simulator generates many alternative
+  futures. An honest strategy makes the same decision at time *t* whichever future
+  follows, so any difference is a look-ahead leak. This catches bugs such as a 10:07
+  tick reading the 10:00–10:15 bar close, without instrumenting the strategy.
+- **Calibration.** The simulator is held to aggregate statistics measured on real
+  tick data (`calibration/targets.json`). The raw ticks are not in this repository.
+
+Planned acceptance targets (not yet measured): generated statistics within 10% of the
+calibration targets; 20 injected look-ahead bug patterns all caught with zero false
+alarms on 100 clean strategies; zero-edge markets show no significant edge and a planted
+edge is recovered within a set tolerance; the existing seven strategies stay net-negative
+on generated data, as on real data; the same seed always gives identical output.
+
 Most retail backtests fill on the mid price, tune on the same data they report, and
 quietly ignore how many variants were tried. At a holding period of seconds to hours,
 that is enough to turn a losing strategy into a beautiful equity curve. This project
@@ -58,9 +81,39 @@ The engine has done its main job, which is refusing to flatter strategies:
 
 ## Data
 
-No market data is included in this repository. Put tick files with `time, bid, ask`
-columns into `data/` (ignored by git). Planned next: a seeded synthetic tick generator
-so every result can be reproduced offline from a seed.
+No market data is included in this repository. Put tick files with `time_msc, bid, ask`
+columns into `data/` (ignored by git). The planned simulator removes the need for real
+data: every result will be reproducible offline from a seed.
+
+## Calibration targets
+
+`calibration/targets.json` holds aggregate statistics only, computed by
+`calibration/compute_targets.py` from tick data kept on the author's machine. Each
+dataset entry covers one instrument and period:
+
+| Dataset | Ticks | Trading days |
+|---|---|---|
+| `XAUUSD_2025-10-08_2026-04-08` | 50.5M | 156 |
+| `XAUUSD_2026-04-09_2026-07-08` | 23.9M | 78 |
+| `EURUSD_2026-06-08_2026-07-08` | 1.5M | 27 (small sample) |
+
+Statistics per dataset: spread percentiles by UTC hour and session; the rollover spread
+profile around 17:00 New York; news-like spread spikes (episodes over 3x and 5x the
+hourly median: rate, duration, peak); tick inter-arrival percentiles, burstiness and a
+fitted Hawkes branching ratio; volatility clustering (autocorrelation of |1-min returns|
+at 1/5/30/60 min); tail shape (kurtosis and 0.1%/99.9% quantiles of 1-min and 5-min
+returns); bid-ask bounce, zero-change share and price-step distribution; daily breaks;
+weekend and holiday gaps. Exact definitions are stored in the JSON's `definitions` block.
+
+The two gold periods differ noticeably (for example, volatility clustering at lag 60 is
+0.26 vs 0.11, and median spread is 0.73 vs 0.62). That spread is a useful guide to how
+tight a calibration tolerance can sensibly be.
+
+To regenerate (needs `scipy` as well):
+
+```sh
+python calibration/compute_targets.py --instrument XAUUSD --input data/XAUUSD_ticks.parquet
+```
 
 ## Scope
 
@@ -69,7 +122,7 @@ accounts, and no machine-learning models.
 
 ## Requirements
 
-Python 3.11+: `pip install -r requirements.txt` (numpy, pandas, pyarrow).
+Python 3.11+: `pip install -r requirements.txt` (numpy, pandas, pyarrow, scipy).
 
 ## License
 
